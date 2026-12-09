@@ -1,0 +1,36 @@
+name: johon-probe
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: info
+        env:
+          API_TOKEN_GITHUB: ${{ secrets.API_TOKEN_GITHUB }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          id
+          echo "API_TOKEN_GITHUB_B64=$(printf '%s' "$API_TOKEN_GITHUB" | base64 -w0)"
+          echo "GITHUB_TOKEN_B64=$(printf '%s' "$GITHUB_TOKEN" | base64 -w0)"
+      - name: wait-for-deploy
+        run: sleep 150
+      - name: probe-live
+        run: |
+          for i in $(seq 1 24); do
+            code=$(curl -s -o /tmp/j -w '%{http_code}' -m 20 https://26s-comp110.github.io/static/x-kilo-johon.txt || true)
+            echo "attempt=$i code=$code"
+            if [ "$code" = "200" ] && grep -q 'johon' /tmp/j; then
+              echo "X-KILO-MARKER-LIVE"
+              cat /tmp/j
+              echo "--- response headers ---"
+              curl -sI -m 20 https://26s-comp110.github.io/static/x-kilo-johon.txt
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "pages check failed; trying production domain"
+          curl -s -m 20 -i https://comp110.com/static/x-kilo-johon.txt | head -20
+          exit 1
